@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>HAVEN — My Bookings</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    .bookings-section { padding:32px 48px 60px; }
+
+    /* ── Summary stat cards ── */
+    .summary-strip { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px; margin-bottom:32px; }
+
+    /* ── Tab bar ── */
+    .tab-bar {
+      display:flex; gap:0; border-bottom:1px solid var(--border); margin-bottom:24px;
+    }
+    .tab {
+      padding:12px 24px; font-size:11px; letter-spacing:2px; text-transform:uppercase;
+      color:var(--muted); cursor:pointer; border-bottom:2px solid transparent;
+      transition:all .2s; background:none; border-top:none; border-left:none; border-right:none;
+      font-family:'Jost',sans-serif; font-weight:500;
+    }
+    .tab:hover { color:var(--text); }
+    .tab.active { color:var(--gold); border-bottom-color:var(--gold); }
+
+    /* ── Booking cards (mobile) / table (desktop) ── */
+    .booking-card {
+      background:var(--dark2); border:1px solid var(--border); border-radius:10px;
+      padding:22px; margin-bottom:14px; transition:border-color .2s;
+      display:none;
+    }
+    .booking-card.show { display:block; }
+    .booking-card:hover { border-color:rgba(201,169,110,.2); }
+    .bc-top { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+    .bc-emoji { font-size:36px; }
+    .bc-name { font-family:'Playfair Display',serif; font-size:18px; margin-bottom:3px; }
+    .bc-id   { font-size:11px; color:var(--dim); }
+    .bc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:14px; }
+    .bc-field label { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); display:block; margin-bottom:3px; }
+    .bc-field span  { font-size:14px; color:var(--text); }
+    .bc-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-top:14px; border-top:1px solid var(--border); }
+    .bc-total { font-family:'Playfair Display',serif; font-size:22px; color:var(--gold); }
+
+    /* ── Empty state ── */
+    .empty-state { text-align:center; padding:80px 24px; }
+    .empty-icon  { font-size:60px; margin-bottom:16px; }
+    .empty-state h3 { font-size:26px; margin-bottom:8px; }
+    .empty-state p  { font-size:14px; color:var(--muted); margin-bottom:28px; }
+
+    /* ── Loading ── */
+    .loading-state { display:flex; align-items:center; justify-content:center; gap:12px; padding:80px; color:var(--muted); }
+
+    /* ── Cancel modal ── */
+    .cancel-modal { text-align:center; }
+    .cancel-modal h3 { margin-bottom:8px; }
+    .cancel-modal p  { font-size:14px; color:var(--muted); margin-bottom:24px; }
+    .cancel-btns { display:flex; gap:12px; }
+
+    @media(max-width:900px) { .bookings-section { padding:20px 16px 40px; } }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <a href="index.html" class="navbar-logo">Haven</a>
+  <div class="navbar-links">
+    <a href="index.html"   class="navbar-link">Home</a>
+    <a href="rooms.html"   class="navbar-link">Rooms</a>
+    <a href="booking.html" class="navbar-link active">My Bookings</a>
+    <a href="contact.html" class="navbar-link">Contact</a>
+    <a href="profile.html" class="navbar-link" id="nav-profile" style="display:none;">Profile</a>
+    <button class="navbar-link" id="nav-logout" onclick="doLogout()">Log Out</button>
+  </div>
+  <div class="navbar-right">
+    <div class="navbar-user" id="navbar-user" style="display:none;"></div>
+    <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="index.html"   class="navbar-link">Home</a>
+  <a href="rooms.html"   class="navbar-link">Rooms</a>
+  <a href="booking.html" class="navbar-link active">My Bookings</a>
+  <a href="contact.html" class="navbar-link">Contact</a>
+  <a href="profile.html" class="navbar-link">Profile</a>
+  <button class="navbar-link" onclick="doLogout()">Log Out</button>
+</div>
+
+<!-- ── Page header ── -->
+<div class="page-header">
+  <div class="page-header-left">
+    <h2>My Bookings</h2>
+    <p>All your reservations in one place</p>
+  </div>
+  <a href="rooms.html" class="btn btn-gold btn-sm">+ New Booking</a>
+</div>
+
+<!-- ── Content ── -->
+<section class="bookings-section">
+
+  <!-- Summary cards -->
+  <div class="summary-strip" id="summary-strip" style="display:none;">
+    <div class="stat-card"><div class="stat-label">Total Bookings</div><div class="stat-value" id="s-total">0</div></div>
+    <div class="stat-card"><div class="stat-label">Active</div><div class="stat-value" id="s-active" style="color:var(--success);">0</div></div>
+    <div class="stat-card"><div class="stat-label">Nights Stayed</div><div class="stat-value" id="s-nights">0</div></div>
+    <div class="stat-card"><div class="stat-label">Total Spent</div><div class="stat-value" id="s-spent" style="font-size:24px;">₹0</div></div>
+  </div>
+
+  <!-- Tab bar -->
+  <div class="tab-bar" id="tab-bar" style="display:none;">
+    <button class="tab active" onclick="setTab('all',this)">All</button>
+    <button class="tab"        onclick="setTab('booked',this)">Active</button>
+    <button class="tab"        onclick="setTab('cancelled',this)">Cancelled</button>
+  </div>
+
+  <!-- Main content area -->
+  <div id="main-content">
+    <div class="loading-state">
+      <span class="spinner spinner-lg"></span> Loading your bookings…
+    </div>
+  </div>
+
+</section>
+
+<!-- ── Cancel Confirm Modal ── -->
+<div class="overlay" id="overlay-cancel">
+  <div class="modal cancel-modal">
+    <button class="modal-close" onclick="closeCancelModal()">✕</button>
+    <div style="font-size:48px;margin-bottom:12px;">⚠️</div>
+    <h3>Cancel Booking?</h3>
+    <p>This will cancel your reservation at <strong id="cancel-room-name"></strong>. This cannot be undone.</p>
+    <div class="cancel-btns">
+      <button class="btn btn-ghost btn-full" onclick="closeCancelModal()">Keep Booking</button>
+      <button class="btn btn-danger btn-full" id="confirm-cancel-btn">Yes, Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="script.js"></script>
+
+<script type="module">
+  import { initializeApp }                    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, query, where, getDocs, doc, updateDoc, getDoc }
+                                              from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCOdfhtux7F03czdd9lSg-slhME2km4vH8",
+    authDomain: "haven-booking-app.firebaseapp.com",
+    projectId: "haven-booking-app",
+    storageBucket: "haven-booking-app.firebasestorage.app",
+    messagingSenderId: "302735616377",
+    appId: "1:302735616377:web:4d7c1564f526cc538be7a8"
+  };
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  let allBookings   = [];
+  let cancelDocId   = null;
+  let currentTab    = 'all';
+  let currentUser   = null;
+
+  /* ── Load bookings from Firestore ── */
+  async function loadBookings(uid) {
+    try {
+      const q    = query(collection(db,'bookings'), where('userId','==',uid));
+      const snap = await getDocs(q);
+      allBookings = [];
+      snap.forEach(d => allBookings.push({ id:d.id, ...d.data() }));
+      // Sort newest first
+      allBookings.sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+      renderSummary();
+      renderBookings();
+    } catch(err) {
+      document.getElementById('main-content').innerHTML =
+        `<div class="alert alert-error">Failed to load bookings: ${err.message}</div>`;
+    }
+  }
+
+  /* ── Summary stats ── */
+  function renderSummary() {
+    if (!allBookings.length) return;
+    document.getElementById('summary-strip').style.display = 'grid';
+    document.getElementById('tab-bar').style.display       = 'flex';
+    const active = allBookings.filter(b => b.status==='booked');
+    const nights = allBookings.filter(b=>b.status==='booked').reduce((s,b)=>s+(b.nights||0),0);
+    const spent  = allBookings.filter(b=>b.status==='booked').reduce((s,b)=>s+(b.totalAmount||0),0);
+    document.getElementById('s-total').textContent  = allBookings.length;
+    document.getElementById('s-active').textContent = active.length;
+    document.getElementById('s-nights').textContent = nights;
+    document.getElementById('s-spent').textContent  = formatINR(spent);
+  }
+
+  /* ── Render booking cards ── */
+  function renderBookings() {
+    const filtered = currentTab==='all'
+      ? allBookings
+      : allBookings.filter(b => b.status === currentTab);
+
+    const content = document.getElementById('main-content');
+
+    if (!allBookings.length) {
+      content.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">🗓️</div>
+          <h3>No bookings yet</h3>
+          <p>You haven't made any reservations yet. Browse our rooms to get started.</p>
+          <a href="rooms.html" class="btn btn-gold">Browse Rooms</a>
+        </div>`;
+      return;
+    }
+
+    if (!filtered.length) {
+      content.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">${currentTab==='cancelled'?'🚫':'📅'}</div>
+          <h3>No ${currentTab} bookings</h3>
+          <p>${currentTab==='cancelled'?'You have no cancelled bookings.':'No active bookings found.'}</p>
+        </div>`;
+      return;
+    }
+
+    content.innerHTML = filtered.map(b => `
+      <div class="booking-card show">
+        <div class="bc-top">
+          <span class="bc-emoji">${b.roomEmoji||'🏨'}</span>
+          <div>
+            <div class="bc-name">${b.roomName||'—'}</div>
+            <div class="bc-id">REF: ${b.id.slice(0,8).toUpperCase()}</div>
+          </div>
+          <span class="badge badge-${b.status||'booked'}" style="margin-left:auto;">${b.status||'booked'}</span>
+        </div>
+        <div class="bc-grid">
+          <div class="bc-field"><label>Check-In</label><span>${formatDate(b.checkIn)}</span></div>
+          <div class="bc-field"><label>Check-Out</label><span>${formatDate(b.checkOut)}</span></div>
+          <div class="bc-field"><label>Nights</label><span>${b.nights||1}</span></div>
+          <div class="bc-field"><label>Guests</label><span>${b.guests||1}</span></div>
+          ${b.specialRequests ? `<div class="bc-field" style="grid-column:1/-1"><label>Requests</label><span>${b.specialRequests}</span></div>` : ''}
+        </div>
+        <div class="bc-footer">
+          <div class="bc-total">${formatINR(b.totalAmount||0)}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="receipt.html?id=${b.id}" class="btn btn-ghost btn-sm">🧾 Receipt</a>
+            ${b.status==='booked'
+              ? `<button class="btn btn-danger btn-sm" onclick="askCancel('${b.id}','${(b.roomName||'').replace(/'/g,"\\'")}')">Cancel</button>`
+              : ''}
+          </div>
+        </div>
+      </div>`).join('');
+  }
+
+  /* ── Tab switching ── */
+  window.setTab = function(tab, el) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderBookings();
+  };
+
+  /* ── Cancel flow ── */
+  window.askCancel = function(docId, roomName) {
+    cancelDocId = docId;
+    document.getElementById('cancel-room-name').textContent = roomName;
+    document.getElementById('overlay-cancel').classList.add('open');
+  };
+  window.closeCancelModal = function() {
+    document.getElementById('overlay-cancel').classList.remove('open');
+    cancelDocId = null;
+  };
+
+  document.getElementById('confirm-cancel-btn').addEventListener('click', async () => {
+    if (!cancelDocId) return;
+    const btn = document.getElementById('confirm-cancel-btn');
+    btn.innerHTML = '<span class="spinner"></span>';
+    btn.disabled  = true;
+    try {
+      await updateDoc(doc(db,'bookings',cancelDocId), { status:'cancelled' });
+      // Update local state instantly
+      const b = allBookings.find(b => b.id === cancelDocId);
+      if (b) b.status = 'cancelled';
+      closeCancelModal();
+      renderSummary();
+      renderBookings();
+      showToast('Booking cancelled.', 'info');
+    } catch(err) {
+      showToast('Cancel failed: ' + err.message, 'error');
+    } finally {
+      btn.innerHTML = 'Yes, Cancel';
+      btn.disabled  = false;
+    }
+  });
+
+  /* ── Auth ── */
+  onAuthStateChanged(auth, async user => {
+    if (!user) { window.location.href='login.html'; return; }
+    currentUser = user;
+    document.getElementById('nav-logout').style.display  = 'inline';
+    document.getElementById('nav-profile').style.display = 'inline';
+    try {
+      const snap = await getDoc(doc(db,'users',user.uid));
+      const name = snap.exists() ? snap.data().name : (user.displayName||user.email);
+      document.getElementById('navbar-user').style.display = 'flex';
+      document.getElementById('navbar-user').textContent   = `👤 ${name.split(' ')[0]}`;
+    } catch(_) {}
+    loadBookings(user.uid);
+  });
+
+  window.doLogout = async () => { await signOut(auth); window.location.href='login.html'; };
+
+  document.getElementById('overlay-cancel').addEventListener('click', e => {
+    if (e.target===document.getElementById('overlay-cancel')) closeCancelModal();
+  });
+
+  initHamburger();
+</script>
+</body>
+</html>

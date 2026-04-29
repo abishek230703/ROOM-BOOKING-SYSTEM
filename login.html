@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>HAVEN — Sign In</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    body { display:flex; min-height:100vh; overflow:hidden; }
+
+    /* ── Left art panel ── */
+    .auth-art {
+      flex:1; position:relative; overflow:hidden;
+      background:var(--dark2);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .auth-art-bg {
+      position:absolute; inset:0;
+      background:
+        url('img/hotel1.jpg') center/cover no-repeat;
+      opacity:.45; transition:opacity 1s;
+    }
+    .auth-art:hover .auth-art-bg { opacity:.55; }
+    .auth-art-glow {
+      position:absolute; inset:0;
+      background: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)),
+                  radial-gradient(ellipse 70% 80% at 40% 55%, rgba(201,169,110,.15), transparent 70%);
+    }
+    .art-content { position:relative; text-align:center; padding:40px; }
+    .art-logo {
+      font-family:'Playfair Display',serif; font-size:68px; font-weight:700;
+      color:var(--gold); letter-spacing:10px; text-transform:uppercase; line-height:1;
+      text-shadow: 0 0 15px rgba(0,0,0,0.7);
+    }
+    .art-line { width:60px; height:1px; background:var(--gold); margin:18px auto; opacity:.4; }
+    .art-tagline { font-size:10px; letter-spacing:5px; text-transform:uppercase; color:#e0e0e0; text-shadow: 0 0 10px rgba(0,0,0,0.6); }
+    .art-quote {
+      font-family:'Playfair Display',serif; font-style:italic;
+      font-size:15px; color:#e0e0e0; max-width:300px; margin:20px auto 0;
+      line-height:1.7; text-shadow: 0 0 10px rgba(0,0,0,0.6);
+    }
+
+    /* ── Right form panel ── */
+    .auth-panel {
+      width:460px; min-width:460px; overflow-y:auto;
+      display:flex; align-items:center; justify-content:center;
+      border-left:1px solid var(--border);
+      padding:60px 52px;
+    }
+    .auth-form { width:100%; }
+
+    /* WELCOME BACK with gold underline */
+    .auth-heading {
+      font-size:30px; font-weight:700; color:var(--text);
+      text-decoration:underline;
+      text-decoration-color:var(--gold);
+      text-underline-offset:10px;
+      margin-bottom:6px;
+    }
+    .auth-welcome-name {
+      font-size:13px; color:var(--gold-light); margin-bottom:6px;
+      min-height:20px; font-style:italic;
+    }
+    .auth-sub { font-size:13px; color:var(--muted); margin-bottom:32px; }
+    .form-stack { display:flex; flex-direction:column; gap:16px; }
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .auth-foot { margin-top:20px; text-align:center; font-size:13px; color:var(--muted); }
+    .auth-foot a { color:var(--gold); }
+
+    @media(max-width:900px){
+      body { flex-direction:column; overflow:auto; }
+      .auth-art { min-height:200px; flex:none; }
+      .art-logo { font-size:44px; }
+      .auth-panel { width:100%; min-width:unset; border-left:none; border-top:1px solid var(--border); padding:36px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Left decorative panel ── -->
+<div class="auth-art">
+  <div class="auth-art-bg"></div>
+  <div class="auth-art-glow"></div>
+  <div class="art-content">
+    <div class="art-logo">Haven</div>
+    <div class="art-line"></div>
+    <div class="art-tagline">Luxury Stays &amp; Retreats</div>
+    <p class="art-quote">"Where every stay becomes a story worth telling."</p>
+  </div>
+</div>
+
+<!-- ── Right form panel ── -->
+<div class="auth-panel">
+  <div class="auth-form">
+    <h1 class="auth-heading">WELCOME BACK</h1>
+    <!-- Populated by JS if last user name is stored -->
+    <div class="auth-welcome-name" id="welcome-name"></div>
+    <p class="auth-sub">Sign in to manage your reservations</p>
+
+    <div class="form-stack">
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password"/>
+        <span class="hint" style="text-align:right;"><a href="#" onclick="handleForgotPassword(); return false;" style="font-size:11px;color:var(--gold);letter-spacing:.5px;">Forgot Password?</a></span>
+      </div>
+
+      <div id="login-alert"></div>
+
+      <button class="btn btn-gold btn-full" id="login-btn" onclick="handleLogin()">
+        Sign In
+      </button>
+    </div>
+
+    <div class="auth-foot">
+      New to Haven? <a href="signup.html">Create an account</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="script.js"></script>
+
+<!-- ── Firebase module ── -->
+<script type="module">
+  import { initializeApp }                    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail }
+                                              from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, getDoc }        from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+   const firebaseConfig = {
+    apiKey: "AIzaSyCOdfhtux7F03czdd9lSg-slhME2km4vH8",
+    authDomain: "haven-booking-app.firebaseapp.com",
+    projectId: "haven-booking-app",
+    storageBucket: "haven-booking-app.firebasestorage.app",
+    messagingSenderId: "302735616377",
+    appId: "1:302735616377:web:4d7c1564f526cc538be7a8"
+  };
+
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  /* If user already logged in → redirect home */
+  onAuthStateChanged(auth, async user => {
+    if (user) {
+      try {
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        if (snap.exists()) {
+          const name = snap.data().name?.split(' ')[0] || '';
+          if (name) document.getElementById('welcome-name').textContent = `Hello again, ${name}!`;
+        }
+      } catch(_) {}
+      setTimeout(() => window.location.href = 'index.html', 800);
+    }
+    // Show last-used email if stored in localStorage
+    const lastEmail = localStorage.getItem('haven_last_email');
+    if (lastEmail) document.getElementById('login-email').value = lastEmail;
+  });
+
+  /* Handle forgot password */
+  window.handleForgotPassword = async function() {
+    const email   = document.getElementById('login-email').value.trim();
+    const alertEl = document.getElementById('login-alert');
+    if (!email) {
+      alertEl.innerHTML = '<div class="alert alert-info">Enter your email above, then click Forgot Password.</div>'; return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alertEl.innerHTML = '<div class="alert alert-error">Please enter a valid email address.</div>'; return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      alertEl.innerHTML = '<div class="alert alert-success">Reset link sent to your email. Check your inbox.</div>';
+      showToast('Reset link sent to your email.', 'success');
+    } catch(err) {
+      alertEl.innerHTML = `<div class="alert alert-error">${firebaseErr(err.code)}</div>`;
+    }
+  };
+
+  /* Handle login */
+  window.handleLogin = async function() {
+    const email    = document.getElementById('login-email').value.trim();
+    const pass     = document.getElementById('login-pass').value;
+    const alertEl  = document.getElementById('login-alert');
+    const btn      = document.getElementById('login-btn');
+
+    alertEl.innerHTML = '';
+    if (!email || !pass) {
+      alertEl.innerHTML = '<div class="alert alert-error">Please enter your email and password.</div>'; return;
+    }
+
+    btn.innerHTML = '<span class="spinner"></span> Signing in…';
+    btn.disabled  = true;
+
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      localStorage.setItem('haven_last_email', email);
+      showToast('Signed in! Redirecting…', 'success');
+      setTimeout(() => window.location.href = 'index.html', 800);
+    } catch(err) {
+      alertEl.innerHTML = `<div class="alert alert-error">${firebaseErr(err.code)}</div>`;
+      btn.innerHTML = 'Sign In';
+      btn.disabled  = false;
+    }
+  };
+
+  /* Enter key submits */
+  document.addEventListener('keydown', e => { if(e.key==='Enter') window.handleLogin(); });
+</script>
+</body>
+</html>

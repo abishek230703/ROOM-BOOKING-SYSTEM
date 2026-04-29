@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>HAVEN — Rooms &amp; Suites</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    /* ── Filter bar ── */
+    .filter-bar {
+      padding:20px 48px; background:var(--dark2); border-bottom:1px solid var(--border);
+      display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    }
+    .filter-label { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-right:4px; }
+    .filter-chip {
+      padding:7px 16px; border-radius:99px; border:1px solid var(--border2);
+      background:transparent; color:var(--muted); font-size:11px; font-family:'Jost',sans-serif;
+      letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; transition:all .2s;
+    }
+    .filter-chip:hover, .filter-chip.active { background:var(--gold-dim); border-color:var(--gold); color:var(--gold); }
+    .filter-search {
+      margin-left:auto; display:flex; align-items:center; gap:8px;
+      background:var(--dark3); border:1px solid var(--border); border-radius:99px;
+      padding:8px 16px;
+    }
+    .filter-search input {
+      background:none; border:none; color:var(--text); font-family:'Jost',sans-serif;
+      font-size:13px; outline:none; width:180px;
+    }
+    .filter-search input::placeholder { color:var(--dim); }
+    .search-icon { color:var(--muted); font-size:14px; }
+
+    /* ── Results count ── */
+    .results-bar {
+      padding:14px 48px; font-size:12px; color:var(--muted);
+      border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .results-count { letter-spacing:1px; }
+
+    /* ── Rooms grid ── */
+    .rooms-section { padding:32px 48px 60px; }
+    .rooms-grid {
+      display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr));
+      gap:22px;
+    }
+    .room-card {
+      background:var(--dark2); border:1px solid var(--border); border-radius:12px;
+      overflow:hidden; transition:transform .3s, box-shadow .3s, border-color .3s;
+      cursor:pointer; display:flex; flex-direction:column;
+    }
+    .room-card:hover { transform:translateY(-6px); box-shadow:var(--shadow-lg); border-color:rgba(201,169,110,.3); }
+    .room-card.hidden { display:none; }
+
+    /* Room image placeholder */
+    .room-img {
+      height:200px; position:relative; overflow:hidden;
+      background:var(--dark3); display:flex; align-items:center; justify-content:center;
+    }
+    .room-emoji { font-size:72px; z-index:1; transition:transform .5s; }
+    .room-card:hover .room-emoji { transform:scale(1.08); }
+    .room-card:hover .room-photo { transform:scale(1.06); }
+    .room-img-overlay {
+      position:absolute; inset:0;
+      background:linear-gradient(to bottom, transparent 40%, rgba(10,10,10,.6));
+    }
+    .room-type-badge {
+      position:absolute; top:12px; left:12px;
+      background:rgba(10,10,10,.75); border:1px solid var(--border2);
+      color:var(--gold-light); font-size:9px; letter-spacing:1.5px; text-transform:uppercase;
+      padding:4px 10px; border-radius:99px; backdrop-filter:blur(6px);
+    }
+
+    .room-body { padding:20px; flex:1; display:flex; flex-direction:column; }
+    .room-name {
+      font-family:'Playfair Display',serif; font-size:20px; font-weight:600;
+      color:var(--text); margin-bottom:6px;
+    }
+    .room-meta { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .stars { color:var(--gold); font-size:12px; letter-spacing:1px; }
+    .rating-txt { font-size:12px; color:var(--muted); }
+    .room-desc { font-size:13px; color:var(--muted); line-height:1.65; flex:1; margin-bottom:14px; }
+    .room-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
+    .room-tag {
+      font-size:10px; letter-spacing:1px; text-transform:uppercase; padding:4px 10px;
+      border:1px solid var(--border); border-radius:99px; color:var(--dim);
+    }
+    .room-footer {
+      display:flex; align-items:center; justify-content:space-between;
+      padding-top:14px; border-top:1px solid var(--border);
+    }
+    .room-price { font-family:'Playfair Display',serif; font-size:24px; color:var(--gold); }
+    .room-price small { font-family:'Jost',sans-serif; font-size:11px; color:var(--dim); }
+
+    /* ── Booking Modal ── */
+    .modal-room-row {
+      display:flex; align-items:center; gap:14px;
+      background:var(--dark3); border:1px solid var(--border); border-radius:8px;
+      padding:14px; margin-bottom:22px;
+    }
+    .modal-room-emoji { font-size:34px; }
+    .modal-room-name  { font-family:'Playfair Display',serif; font-size:17px; }
+    .modal-room-price { font-size:13px; color:var(--gold); margin-top:2px; }
+    .dates-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .total-row {
+      background:var(--dark3); border:1px solid var(--border); border-radius:8px;
+      padding:14px 18px; display:flex; align-items:center; justify-content:space-between;
+    }
+    .total-lbl { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
+    .total-val { font-family:'Playfair Display',serif; font-size:24px; color:var(--gold); }
+
+    /* Empty state */
+    .empty-rooms {
+      text-align:center; padding:80px 24px; color:var(--muted);
+      display:none; grid-column:1/-1;
+    }
+    .empty-rooms.show { display:block; }
+
+    @media(max-width:900px){
+      .filter-bar { padding:16px 20px; }
+      .filter-search { display:none; }
+      .results-bar, .rooms-section { padding-left:20px; padding-right:20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <a href="index.html" class="navbar-logo">Haven</a>
+  <div class="navbar-links">
+    <a href="index.html"   class="navbar-link">Home</a>
+    <a href="rooms.html"   class="navbar-link active">Rooms</a>
+    <a href="booking.html" class="navbar-link">My Bookings</a>
+    <a href="profile.html" class="navbar-link" id="nav-profile" style="display:none;">Profile</a>
+    <a href="contact.html" class="navbar-link">Contact</a>
+    <button class="navbar-link" id="nav-logout" onclick="doLogout()" style="display:none;">Log Out</button>
+    <a href="login.html" class="navbar-link" id="nav-login">Sign In</a>
+  </div>
+  <div class="navbar-right">
+    <div class="navbar-user" id="navbar-user" style="display:none;"></div>
+    <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="index.html"   class="navbar-link">Home</a>
+  <a href="rooms.html"   class="navbar-link active">Rooms</a>
+  <a href="booking.html" class="navbar-link">My Bookings</a>
+  <a href="profile.html" class="navbar-link">Profile</a>
+  <a href="contact.html" class="navbar-link">Contact</a>
+  <button class="navbar-link" onclick="doLogout()" id="mob-logout" style="display:none;">Log Out</button>
+</div>
+
+<!-- ── Page header ── -->
+<div class="page-header">
+  <div class="page-header-left">
+    <h2>Rooms &amp; Suites</h2>
+    <p>8 handpicked accommodations — prices in ₹ per night</p>
+  </div>
+  <a href="booking.html" class="btn btn-outline btn-sm">My Bookings →</a>
+</div>
+
+<!-- ── Filter bar ── -->
+<div class="filter-bar">
+  <span class="filter-label">Filter:</span>
+  <button class="filter-chip active" data-filter="all"       onclick="setFilter('all',this)">All Rooms</button>
+  <button class="filter-chip"        data-filter="suite"     onclick="setFilter('suite',this)">Suites</button>
+  <button class="filter-chip"        data-filter="villa"     onclick="setFilter('villa',this)">Villas</button>
+  <button class="filter-chip"        data-filter="studio"    onclick="setFilter('studio',this)">Studio</button>
+  <button class="filter-chip"        data-filter="budget"    onclick="setFilter('budget',this)">Under ₹6000</button>
+  <button class="filter-chip"        data-filter="luxury"    onclick="setFilter('luxury',this)">₹10000+</button>
+  <div class="filter-search">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search-input" placeholder="Search rooms…" oninput="doSearch(this.value)"/>
+  </div>
+</div>
+
+<!-- Results count -->
+<div class="results-bar">
+  <span class="results-count" id="results-count">Showing all 8 rooms</span>
+  <span style="font-size:11px;color:var(--dim);">Tap a card to book</span>
+</div>
+
+<!-- ── Rooms grid ── -->
+<section class="rooms-section">
+  <div class="rooms-grid" id="rooms-grid">
+    <div class="empty-rooms" id="empty-rooms">
+      <div style="font-size:48px;margin-bottom:12px;">🔍</div>
+      <h3 style="font-size:22px;margin-bottom:6px;">No rooms found</h3>
+      <p>Try a different search or filter.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Booking Modal ── -->
+<div class="overlay" id="overlay-book">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h3>Reserve Your Room</h3>
+    <p class="subtitle">Select dates to complete your booking</p>
+
+    <div class="modal-room-row">
+      <div class="modal-room-emoji" id="m-emoji" style="overflow:hidden;border-radius:8px;width:52px;height:52px;flex-shrink:0;"><img id="m-emoji-img" src="" alt="" style="width:100%;height:100%;object-fit:cover;"/></div>
+      <div>
+        <div class="modal-room-name"  id="m-name"></div>
+        <div class="modal-room-price" id="m-price-lbl"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="dates-row">
+        <div class="field">
+          <label>Check-In</label>
+          <input type="date" id="checkin" oninput="recalc()"/>
+        </div>
+        <div class="field">
+          <label>Check-Out</label>
+          <input type="date" id="checkout" oninput="recalc()"/>
+        </div>
+      </div>
+      <div class="field">
+        <label>Guests</label>
+        <select id="guests">
+          <option value="1">1 Guest</option>
+          <option value="2" selected>2 Guests</option>
+          <option value="3">3 Guests</option>
+          <option value="4">4 Guests</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Special Requests <span style="opacity:.5;">(optional)</span></label>
+        <input type="text" id="special-req" placeholder="e.g. high floor, extra pillows, late check-in"/>
+      </div>
+      <div class="total-row">
+        <span class="total-lbl">Estimated Total</span>
+        <span class="total-val" id="modal-total">—</span>
+      </div>
+      <div id="book-alert"></div>
+      <button class="btn btn-gold btn-full" id="book-btn" onclick="confirmBooking()">
+        Confirm Booking
+      </button>
+      <p style="font-size:11px;color:var(--dim);text-align:center;">Free cancellation available before check-in</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="script.js"></script>
+
+<script type="module">
+  import { initializeApp }                    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, addDoc, doc, getDoc, serverTimestamp }
+                                              from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+   const firebaseConfig = {
+    apiKey: "AIzaSyCOdfhtux7F03czdd9lSg-slhME2km4vH8",
+    authDomain: "haven-booking-app.firebaseapp.com",
+    projectId: "haven-booking-app",
+    storageBucket: "haven-booking-app.firebasestorage.app",
+    messagingSenderId: "302735616377",
+    appId: "1:302735616377:web:4d7c1564f526cc538be7a8"
+  };
+
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  let currentUser = null;
+  let currentFilter = 'all';
+  let currentSearch = '';
+
+  /* ── Render all rooms from APP_STATE ── */
+  function renderRooms() {
+    const grid = document.getElementById('rooms-grid');
+    // Remove existing cards (keep empty state div)
+    grid.querySelectorAll('.room-card').forEach(c => c.remove());
+
+    let visible = 0;
+    APP_STATE.rooms.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'room-card';
+      card.dataset.type  = r.type;
+      card.dataset.price = r.price;
+      card.dataset.name  = r.name.toLowerCase();
+      card.innerHTML = `
+        <div class="room-img">
+          <img src="${r.img}" alt="${r.name}" class="room-photo" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;transition:transform .5s;"/>
+          <div class="room-img-overlay"></div>
+          <span class="room-type-badge">${r.type.toUpperCase()}</span>
+        </div>
+        <div class="room-body">
+          <div class="room-name">${r.name}</div>
+          <div class="room-meta">
+            <span class="stars">${renderStars(r.rating)}</span>
+            <span class="rating-txt">${r.rating} · ${r.reviews} reviews</span>
+          </div>
+          <p class="room-desc">${truncate(r.desc, 95)}</p>
+          <div class="room-tags">${r.tags.slice(0,3).map(t=>`<span class="room-tag">${t}</span>`).join('')}</div>
+          <div class="room-footer">
+            <div class="room-price">${formatINR(r.price)} <small>/ night</small></div>
+            <button class="btn btn-outline btn-sm" onclick="openModal('${r.id}',event)">Book Now</button>
+          </div>
+        </div>`;
+      card.addEventListener('click', () => openModal(r.id));
+      grid.appendChild(card);
+      visible++;
+    });
+    applyFilters();
+  }
+
+  /* ── Filter / search logic ── */
+  window.setFilter = function(type, el) {
+    currentFilter = type;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    applyFilters();
+  };
+  window.doSearch = function(val) {
+    currentSearch = val.toLowerCase();
+    applyFilters();
+  };
+  function applyFilters() {
+    let count = 0;
+    document.querySelectorAll('.room-card').forEach(card => {
+      const type  = card.dataset.type;
+      const price = parseInt(card.dataset.price);
+      const name  = card.dataset.name;
+      let show = true;
+      if (currentFilter === 'suite'  && type !== 'suite')     show = false;
+      if (currentFilter === 'villa'  && type !== 'villa')     show = false;
+      if (currentFilter === 'studio' && type !== 'studio')    show = false;
+      if (currentFilter === 'budget' && price >= 6000)        show = false;
+      if (currentFilter === 'luxury' && price < 10000)        show = false;
+      if (currentSearch && !name.includes(currentSearch))    show = false;
+      card.classList.toggle('hidden', !show);
+      if (show) count++;
+    });
+    const empty = document.getElementById('empty-rooms');
+    empty.classList.toggle('show', count === 0);
+    document.getElementById('results-count').textContent =
+      count === APP_STATE.rooms.length ? `Showing all ${count} rooms` : `Showing ${count} of ${APP_STATE.rooms.length} rooms`;
+  }
+
+  /* ── Open booking modal ── */
+  window.openModal = function(roomId, evt) {
+    if (evt) evt.stopPropagation();
+    if (!currentUser) {
+      showToast('Please sign in to book a room.', 'error');
+      setTimeout(() => window.location.href = 'login.html', 1200);
+      return;
+    }
+    APP_STATE.selectedRoom = APP_STATE.rooms.find(r => r.id === roomId);
+    const r = APP_STATE.selectedRoom;
+    document.getElementById('m-emoji-img').src = r.img;
+    document.getElementById('m-emoji-img').alt = r.name;
+    document.getElementById('m-name').textContent  = r.name;
+    document.getElementById('m-price-lbl').textContent = `${formatINR(r.price)} per night`;
+    document.getElementById('modal-total').textContent = '—';
+    document.getElementById('book-alert').innerHTML = '';
+    document.getElementById('book-btn').innerHTML = 'Confirm Booking';
+    document.getElementById('book-btn').disabled  = false;
+    // Set min dates
+    const ci = document.getElementById('checkin');
+    const co = document.getElementById('checkout');
+    ci.min = todayStr(); ci.value = todayStr();
+    co.min = tomorrowStr(); co.value = tomorrowStr();
+    recalc();
+    document.getElementById('overlay-book').classList.add('open');
+  };
+
+  window.closeModal = function() {
+    document.getElementById('overlay-book').classList.remove('open');
+  };
+
+  /* ── Recalculate total ── */
+  window.recalc = function() {
+    if (!APP_STATE.selectedRoom) return;
+    const ci = document.getElementById('checkin').value;
+    const co = document.getElementById('checkout').value;
+    const el = document.getElementById('modal-total');
+    if (!ci || !co) { el.textContent='—'; return; }
+    const nights = calcNights(ci, co);
+    if (nights <= 0) { el.textContent='Select valid dates'; return; }
+    el.textContent = `${formatINR(nights * APP_STATE.selectedRoom.price)} (${nights} night${nights>1?'s':''})`;
+    // Enforce checkout > checkin
+    document.getElementById('checkout').min = ci;
+  };
+
+  /* ── Confirm and save booking to Firestore ── */
+  window.confirmBooking = async function() {
+    if (!currentUser || !APP_STATE.selectedRoom) return;
+    const r   = APP_STATE.selectedRoom;
+    const ci  = document.getElementById('checkin').value;
+    const co  = document.getElementById('checkout').value;
+    const req = document.getElementById('special-req').value.trim();
+    const guests = parseInt(document.getElementById('guests').value);
+    const alertEl = document.getElementById('book-alert');
+    const btn     = document.getElementById('book-btn');
+
+    alertEl.innerHTML = '';
+    if (!ci || !co) {
+      alertEl.innerHTML = '<div class="alert alert-error">Please select check-in and check-out dates.</div>'; return;
+    }
+    const nights = calcNights(ci, co);
+    if (nights <= 0) {
+      alertEl.innerHTML = '<div class="alert alert-error">Check-out must be after check-in.</div>'; return;
+    }
+
+    btn.innerHTML = '<span class="spinner"></span> Confirming…';
+    btn.disabled  = true;
+
+    try {
+      /* Save booking document to Firestore 'bookings' collection */
+      await addDoc(collection(db, 'bookings'), {
+        userId:          currentUser.uid,
+        userEmail:       currentUser.email,
+        roomId:          r.id,
+        roomName:        r.name,
+        roomEmoji:       r.emoji,
+        roomType:        r.type,
+        pricePerNight:   r.price,
+        checkIn:         ci,
+        checkOut:        co,
+        nights,
+        guests,
+        totalAmount:     nights * r.price,
+        specialRequests: req,
+        status:          'booked',
+        createdAt:       serverTimestamp()
+      });
+
+      closeModal();
+      showToast('🎉 Booking confirmed!', 'success');
+      setTimeout(() => window.location.href = 'booking.html', 900);
+    } catch(err) {
+      alertEl.innerHTML = `<div class="alert alert-error">Booking failed: ${err.message}</div>`;
+      btn.innerHTML = 'Confirm Booking';
+      btn.disabled  = false;
+    }
+  };
+
+  /* ── Auth ── */
+  onAuthStateChanged(auth, async user => {
+    currentUser = user;
+    if (user) {
+      document.getElementById('nav-login').style.display   = 'none';
+      document.getElementById('nav-logout').style.display  = 'inline';
+      document.getElementById('nav-profile').style.display = 'inline';
+      document.getElementById('mob-logout').style.display  = 'inline';
+      try {
+        const snap = await getDoc(doc(db,'users',user.uid));
+        const name = snap.exists() ? snap.data().name : (user.displayName||user.email);
+        document.getElementById('navbar-user').style.display = 'flex';
+        document.getElementById('navbar-user').textContent = `👤 ${name.split(' ')[0]}`;
+      } catch(_) {}
+    }
+  });
+
+  window.doLogout = async () => { await signOut(auth); window.location.href='login.html'; };
+
+  /* Close overlay on outside click */
+  document.getElementById('overlay-book').addEventListener('click', e => {
+    if (e.target===document.getElementById('overlay-book')) closeModal();
+  });
+
+  initHamburger();
+  renderRooms();
+</script>
+</body>
+</html>

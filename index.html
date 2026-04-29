@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>HAVEN — Luxury Hotel</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    /* ── Hero ── */
+    .hero {
+      position:relative; height:100vh; min-height:600px;
+      display:flex; align-items:center; justify-content:center; text-align:center;
+      overflow:hidden;
+    }
+    .hero-bg {
+      position:absolute; inset:0;
+      background:url('img/hotel.jpg') center/cover no-repeat;
+      transform:scale(1.04); transition:transform 8s ease;
+    }
+    .hero:hover .hero-bg { transform:scale(1); }
+    .hero-overlay {
+      position:absolute; inset:0;
+      background: linear-gradient(160deg, rgba(10,10,10,.5) 0%, rgba(10,10,10,.75) 100%);
+    }
+    .hero-content { position:relative; max-width:720px; padding:24px; animation:fadeUp .9s ease both; }
+    .hero-eyebrow {
+      font-size:10px; letter-spacing:5px; text-transform:uppercase;
+      color:var(--gold); margin-bottom:18px; display:flex; align-items:center;
+      justify-content:center; gap:10px;
+    }
+    .hero-eyebrow::before, .hero-eyebrow::after {
+      content:''; display:block; width:40px; height:1px; background:var(--gold); opacity:.5;
+    }
+    .hero-title {
+      font-size:82px; font-weight:700; line-height:.92; color:#fff; margin-bottom:18px;
+    }
+    .hero-title em { color:var(--gold); font-style:italic; }
+    .hero-sub { font-size:16px; color:rgba(255,255,255,.68); margin-bottom:36px; line-height:1.75; }
+    .hero-btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+    .hero-scroll {
+      position:absolute; bottom:36px; left:50%; transform:translateX(-50%);
+      display:flex; flex-direction:column; align-items:center; gap:6px;
+      font-size:9px; letter-spacing:3px; text-transform:uppercase; color:rgba(255,255,255,.4);
+      animation:bounce 2s infinite;
+    }
+    .hero-scroll::after { content:'↓'; font-size:16px; color:var(--gold); }
+    @keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(6px)} }
+
+    /* ── Section wrapper ── */
+    .section { padding:64px 48px; }
+    .section + .section { border-top:1px solid var(--border); }
+
+    /* ── Location strip ── */
+    .location-wrap { background:var(--dark2); border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:36px 48px; }
+    .location-wrap h3 { font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--muted); text-align:center; margin-bottom:20px; }
+    .location-cards { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+    .loc-card {
+      display:flex; flex-direction:column; align-items:center; gap:8px;
+      background:var(--dark3); border:1px solid var(--border); border-radius:10px;
+      padding:20px 28px; cursor:pointer; transition:all .25s; min-width:120px;
+      position:relative; overflow:hidden;
+    }
+    .loc-card::before {
+      content:''; position:absolute; inset:0;
+      background:var(--gold); opacity:0; transition:opacity .25s;
+    }
+    .loc-card:hover::before { opacity:.05; }
+    .loc-card:hover { border-color:var(--gold); transform:translateY(-4px); box-shadow:0 10px 28px rgba(201,169,110,.15); }
+    .loc-icon  { font-size:30px; position:relative; }
+    .city-card-img {
+      position:absolute; inset:0;
+      background-size:cover; background-position:center;
+      opacity:.35; z-index:0;
+    }
+    .city-card-content { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; gap:8px; }
+    .loc-label { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; font-weight:600; position:relative; }
+    .loc-sub   { font-size:11px; color:var(--muted); position:relative; }
+    .loc-card:nth-child(1) .city-card-img { background-image:url('img/nearme.jpg'); }
+    .loc-card:nth-child(2) .city-card-img { background-image:url('img/bangalore.jpg'); }
+    .loc-card:nth-child(3) .city-card-img { background-image:url('img/chennai.jpg'); }
+    .loc-card:nth-child(4) .city-card-img { background-image:url('img/delhi.jpg'); }
+    .loc-card:nth-child(5) .city-card-img { background-image:url('img/mumbai.jpg'); }
+
+    /* ── Features auto-scroll ── */
+    .features-wrap { overflow:hidden; position:relative; }
+    .features-wrap::before, .features-wrap::after {
+      content:''; position:absolute; top:0; bottom:0; width:100px; z-index:2; pointer-events:none;
+    }
+    .features-wrap::before { left:0;  background:linear-gradient(to right, var(--dark), transparent); }
+    .features-wrap::after  { right:0; background:linear-gradient(to left,  var(--dark), transparent); }
+    .scroll-track {
+      display:flex; gap:18px; padding:8px 20px;
+      animation:autoScroll 28s linear infinite;
+      width:max-content;
+    }
+    .features-wrap:hover .scroll-track { animation-play-state:paused; }
+    @keyframes autoScroll { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+    .feat-card {
+      flex-shrink:0; background:var(--dark2); border:1px solid var(--border);
+      border-radius:10px; padding:26px 30px; text-align:center; min-width:160px;
+      transition:border-color .2s, transform .2s;
+    }
+    .feat-card:hover { border-color:var(--gold); transform:translateY(-3px); }
+    .feat-icon { font-size:34px; margin-bottom:10px; }
+    .feat-name { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; font-weight:600; }
+    .feat-desc { font-size:11px; color:var(--muted); margin-top:3px; }
+
+    /* ── Service banner ── */
+    .service-banner {
+      margin:0 48px 0; border-radius:10px; padding:24px 32px;
+      background:linear-gradient(135deg,rgba(201,169,110,.09),rgba(201,169,110,.03));
+      border:1px solid rgba(201,169,110,.18);
+      display:flex; align-items:center; gap:20px; flex-wrap:wrap;
+    }
+    .svc-icon { font-size:32px; flex-shrink:0; }
+    .svc-text h4 { font-size:17px; color:var(--text); margin-bottom:3px; }
+    .svc-text p  { font-size:13px; color:var(--muted); }
+    .svc-badge {
+      margin-left:auto; background:var(--gold); color:#0a0a0a;
+      font-size:10px; letter-spacing:2px; text-transform:uppercase;
+      padding:6px 16px; border-radius:99px; font-weight:700; white-space:nowrap; flex-shrink:0;
+    }
+
+    /* ── Offers ── */
+    .offers-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; margin-top:28px; }
+    .offer-card {
+      background:var(--dark2); border:1px solid var(--border); border-radius:10px; padding:28px;
+      position:relative; overflow:hidden; transition:transform .25s, box-shadow .25s, border-color .25s;
+    }
+    .offer-card:hover { transform:translateY(-5px); box-shadow:var(--shadow-lg); border-color:rgba(201,169,110,.25); }
+    .offer-glow {
+      position:absolute; top:-50px; right:-50px; width:140px; height:140px;
+      border-radius:50%; opacity:.07;
+    }
+    .offer-emoji { font-size:34px; margin-bottom:12px; position:relative; }
+    .offer-title { font-family:'Playfair Display',serif; font-size:19px; font-weight:600; margin-bottom:6px; position:relative; }
+    .offer-desc  { font-size:13px; color:var(--muted); line-height:1.65; margin-bottom:16px; position:relative; }
+    .offer-tag {
+      display:inline-block; padding:4px 14px; border-radius:99px;
+      font-size:10px; letter-spacing:1.5px; text-transform:uppercase; font-weight:600; position:relative;
+      background:var(--gold-dim); border:1px solid rgba(201,169,110,.25); color:var(--gold);
+    }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display:flex; flex-wrap:wrap; gap:0;
+      border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-top:28px;
+    }
+    .stat-item {
+      flex:1; min-width:150px; padding:28px 24px; text-align:center;
+      border-right:1px solid var(--border); transition:background .2s;
+    }
+    .stat-item:last-child { border-right:none; }
+    .stat-item:hover { background:var(--dark2); }
+    .stat-num { font-family:'Playfair Display',serif; font-size:38px; color:var(--gold); display:block; }
+    .stat-lbl { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); margin-top:4px; }
+
+    /* ── Footer ── */
+    footer {
+      background:var(--dark2); border-top:1px solid var(--border);
+      padding:28px 48px;
+      display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;
+    }
+    .footer-logo { font-family:'Playfair Display',serif; font-size:20px; color:var(--gold); letter-spacing:5px; }
+    .footer-copy { font-size:12px; color:var(--dim); letter-spacing:1px; }
+    .footer-links { display:flex; gap:20px; }
+    .footer-links a { font-size:12px; color:var(--muted); transition:color .2s; }
+    .footer-links a:hover { color:var(--gold); }
+
+    @media(max-width:900px){
+      .hero-title { font-size:48px; }
+      .section, .location-wrap { padding:40px 20px; }
+      .service-banner { margin:0 20px; }
+      footer { padding:24px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <a href="index.html" class="navbar-logo">Haven</a>
+  <div class="navbar-links">
+    <a href="index.html"   class="navbar-link active">Home</a>
+    <a href="rooms.html"   class="navbar-link">Rooms</a>
+    <a href="booking.html" class="navbar-link">My Bookings</a>
+    <a href="profile.html" class="navbar-link" id="nav-profile" style="display:none;">Profile</a>
+    <button class="navbar-link" id="nav-logout" onclick="doLogout()" style="display:none;">Log Out</button>
+    <a href="contact.html" class="navbar-link">Contact</a>
+    <a href="login.html" class="navbar-link" id="nav-login">Sign In</a>
+  </div>
+  <div class="navbar-right">
+    <div class="navbar-user" id="navbar-user" style="display:none;"></div>
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile menu -->
+<div class="mobile-menu" id="mobile-menu">
+  <a href="index.html"   class="navbar-link active">Home</a>
+  <a href="rooms.html"   class="navbar-link">Rooms</a>
+  <a href="booking.html" class="navbar-link">My Bookings</a>
+  <a href="profile.html" class="navbar-link">Profile</a>
+  <a href="contact.html" class="navbar-link">Contact</a>
+  <button class="navbar-link" id="mob-logout" onclick="doLogout()" style="display:none;">Log Out</button>
+  <a href="login.html"   class="navbar-link" id="mob-login">Sign In</a>
+</div>
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">Luxury Hospitality Since 2010</div>
+    <h1 class="hero-title">Your <em>perfect</em><br>stay awaits</h1>
+    <p class="hero-sub" id="hero-greeting">
+      Discover curated rooms and suites crafted for travellers who appreciate the finer details.
+    </p>
+    <div class="hero-btns">
+      <a href="rooms.html" class="btn btn-gold">Browse Rooms</a>
+      <a href="booking.html" class="btn btn-outline">My Bookings</a>
+    </div>
+  </div>
+  <div class="hero-scroll">scroll</div>
+</section>
+
+<!-- ── Location strip ── -->
+<div class="location-wrap">
+  <h3>Explore Nearby Hotels</h3>
+  <div class="location-cards">
+    <div class="loc-card" onclick="openNearby()">
+      <div class="city-card-img"></div>
+      <div class="city-card-content">
+        <span class="loc-label">Nearby</span>
+        <span class="loc-sub">Use my location</span>
+      </div>
+    </div>
+    <div class="loc-card" onclick="openCity('Bangalore, India')">
+      <div class="city-card-img"></div>
+      <div class="city-card-content">
+        <span class="loc-label">Bangalore</span>
+        <span class="loc-sub">Garden City</span>
+      </div>
+    </div>
+    <div class="loc-card" onclick="openCity('Chennai, India')">
+      <div class="city-card-img"></div>
+      <div class="city-card-content">
+        <span class="loc-label">Chennai</span>
+        <span class="loc-sub">Marina Coast</span>
+      </div>
+    </div>
+    <div class="loc-card" onclick="openCity('Delhi, India')">
+      <div class="city-card-img"></div>
+      <div class="city-card-content">
+        <span class="loc-label">Delhi</span>
+        <span class="loc-sub">Capital Heart</span>
+      </div>
+    </div>
+    <div class="loc-card" onclick="openCity('Mumbai, India')">
+      <div class="city-card-img"></div>
+      <div class="city-card-content">
+        <span class="loc-label">Mumbai</span>
+        <span class="loc-sub">City of Dreams</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Features auto-scroll ── -->
+<section class="section" style="padding-left:0;padding-right:0;">
+  <div style="text-align:center;padding:0 48px 32px;">
+    <h2 class="section-title">Why Choose <span class="gold">Haven</span></h2>
+    <p class="section-sub">Every detail crafted for your comfort</p>
+  </div>
+  <div class="features-wrap">
+    <div class="scroll-track" id="scroll-track"></div>
+  </div>
+</section>
+
+<!-- ── Service message banner ── -->
+<div class="service-banner" id="service-banner">
+  <div class="svc-icon">⚡</div>
+  <div class="svc-text">
+    <h4>Lightning-Fast Service</h4>
+    <p id="service-msg"></p>
+  </div>
+  <div class="svc-badge">30 Min Promise</div>
+</div>
+
+<!-- ── Offers ── -->
+<section class="section">
+  <h2 class="section-title">Exclusive <span class="gold">Offers</span></h2>
+  <p class="section-sub">Handpicked deals for our valued guests</p>
+  <div class="offers-grid" id="offers-grid"></div>
+</section>
+
+<!-- ── Stats ── -->
+<section class="section" style="padding-top:0;">
+  <div class="stats-bar">
+    <div class="stat-item"><span class="stat-num">24</span><div class="stat-lbl">Luxury Rooms</div></div>
+    <div class="stat-item"><span class="stat-num">4.9</span><div class="stat-lbl">Avg Rating</div></div>
+    <div class="stat-item"><span class="stat-num">12K+</span><div class="stat-lbl">Happy Guests</div></div>
+    <div class="stat-item"><span class="stat-num">15</span><div class="stat-lbl">Years of Service</div></div>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer>
+  <div class="footer-logo">HAVEN</div>
+  <div class="footer-copy">© 2026 All Rights Reserved</div>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="rooms.html">Rooms</a>
+    <a href="booking.html">Bookings</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+<script src="script.js"></script>
+
+<script type="module">
+  import { initializeApp }               from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, getDoc }   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  /* ── REPLACE with your Firebase config ── */
+  // Import the functions you need from the SDKs you need
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyCOdfhtux7F03czdd9lSg-slhME2km4vH8",
+    authDomain: "haven-booking-app.firebaseapp.com",
+    projectId: "haven-booking-app",
+    storageBucket: "haven-booking-app.firebasestorage.app",
+    messagingSenderId: "302735616377",
+    appId: "1:302735616377:web:4d7c1564f526cc538be7a8"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  /* ── Build feature cards (duplicated for scroll loop) ── */
+  const FEATURES = [
+    { icon:'🧹', name:'Clean Rooms',    desc:'Sanitized daily' },
+    { icon:'🧴', name:'Toiletries',     desc:'Premium amenities' },
+    { icon:'🙋', name:'Helpful Staff',  desc:'24 / 7 support' },
+    { icon:'❄️', name:'AC Rooms',       desc:'Climate control' },
+    { icon:'🍽️', name:'Fine Dining',    desc:'In-house restaurant' },
+    { icon:'🏊', name:'Swimming Pool',  desc:'Heated infinity pool' },
+    { icon:'🧖', name:'Spa & Wellness', desc:'Relax & rejuvenate' },
+    { icon:'🛡️', name:'24/7 Security',  desc:'Your safety first' },
+    { icon:'🚗', name:'Valet Parking',  desc:'Complimentary' },
+    { icon:'📶', name:'High-Speed WiFi',desc:'Throughout property' },
+  ];
+  const track = document.getElementById('scroll-track');
+  const html  = FEATURES.map(f => `
+    <div class="feat-card">
+      <div class="feat-icon">${f.icon}</div>
+      <div class="feat-name">${f.name}</div>
+      <div class="feat-desc">${f.desc}</div>
+    </div>`).join('');
+  track.innerHTML = html + html; // duplicate for seamless loop
+
+  /* ── Service message (from APP_STATE JS variable) ── */
+  document.getElementById('service-msg').textContent = APP_STATE.serviceMessage;
+
+  /* ── Render offer cards ── */
+  const offerGrid = document.getElementById('offers-grid');
+  APP_STATE.offers.forEach(o => {
+    offerGrid.innerHTML += `
+      <div class="offer-card">
+        <div class="offer-glow" style="background:${o.color}"></div>
+        <div class="offer-emoji">${o.emoji}</div>
+        <div class="offer-title">${o.title}</div>
+        <p class="offer-desc">${o.desc}</p>
+        <span class="offer-tag">${o.tag}</span>
+      </div>`;
+  });
+
+  /* ── Auth state ── */
+  onAuthStateChanged(auth, async user => {
+    if (user) {
+      document.getElementById('nav-login').style.display  = 'none';
+      document.getElementById('mob-login').style.display  = 'none';
+      document.getElementById('nav-logout').style.display = 'inline';
+      document.getElementById('mob-logout').style.display = 'inline';
+      document.getElementById('nav-profile').style.display = 'inline';
+      try {
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        const name = snap.exists() ? snap.data().name : (user.displayName || user.email);
+        const first = name.split(' ')[0];
+        document.getElementById('navbar-user').style.display = 'flex';
+        document.getElementById('navbar-user').innerHTML =
+          `👤 ${first} <a href="profile.html" style="font-size:10px;color:var(--gold-light);opacity:.7;">Profile</a>`;
+        document.getElementById('hero-greeting').textContent =
+          `Welcome back, ${first}! Ready for your next unforgettable stay?`;
+      } catch(_) {}
+    }
+  });
+
+  window.doLogout = async function() {
+    await signOut(auth);
+    window.location.href = 'login.html';
+  };
+
+  /* Init hamburger */
+  initHamburger();
+</script>
+</body>
+</html>

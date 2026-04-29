@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>HAVEN — Create Account</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    body { display:flex; min-height:100vh; }
+    .auth-art {
+      flex:1; position:relative; overflow:hidden; background:var(--dark2);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .auth-art-bg {
+      position:absolute; inset:0;
+      background:url('https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=900&q=80') center/cover no-repeat;
+      opacity:.15;
+    }
+    .auth-art-glow {
+      position:absolute; inset:0;
+      background: radial-gradient(ellipse 65% 75% at 60% 45%, rgba(201,169,110,.14), transparent 70%);
+    }
+    .art-content { position:relative; text-align:center; padding:40px; }
+    .art-logo {
+      font-family:'Playfair Display',serif; font-size:68px; font-weight:700;
+      color:var(--gold); letter-spacing:10px; text-transform:uppercase;
+    }
+    .art-line { width:60px; height:1px; background:var(--gold); margin:18px auto; opacity:.4; }
+    .art-tagline { font-size:10px; letter-spacing:5px; text-transform:uppercase; color:var(--dim); margin-bottom:24px; }
+    .art-perks { list-style:none; display:flex; flex-direction:column; gap:10px; }
+    .art-perks li {
+      font-size:13px; color:var(--muted);
+      display:flex; align-items:center; justify-content:center; gap:10px;
+    }
+    .art-perks li::before { content:'✦'; color:var(--gold); font-size:8px; }
+
+    .auth-panel {
+      width:480px; min-width:480px; display:flex;
+      align-items:center; justify-content:center;
+      border-left:1px solid var(--border); padding:50px 52px; overflow-y:auto;
+    }
+    .auth-form { width:100%; }
+    .auth-heading {
+      font-size:28px; font-weight:700; color:var(--text);
+      text-decoration:underline; text-decoration-color:var(--gold); text-underline-offset:10px;
+      margin-bottom:4px;
+    }
+    .auth-sub { font-size:13px; color:var(--muted); margin-bottom:28px; }
+    .form-stack { display:flex; flex-direction:column; gap:14px; }
+    .form-row   { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .auth-foot  { margin-top:20px; text-align:center; font-size:13px; color:var(--muted); }
+    .auth-foot a { color:var(--gold); }
+
+    .password-strength { margin-top:4px; height:3px; border-radius:2px; background:var(--border); overflow:hidden; }
+    .password-strength-bar { height:100%; width:0; transition:width .3s, background .3s; border-radius:2px; }
+
+    @media(max-width:900px){
+      body { flex-direction:column; overflow:auto; }
+      .auth-art { min-height:180px; flex:none; }
+      .art-logo { font-size:44px; }
+      .auth-panel { width:100%; min-width:unset; border-left:none; border-top:1px solid var(--border); padding:32px 20px; }
+      .form-row { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="auth-art">
+  <div class="auth-art-bg"></div>
+  <div class="auth-art-glow"></div>
+  <div class="art-content">
+    <div class="art-logo">Haven</div>
+    <div class="art-line"></div>
+    <div class="art-tagline">Join Our Community</div>
+    <ul class="art-perks">
+      <li>Exclusive member rates</li>
+      <li>Early check-in privileges</li>
+      <li>Birthday room upgrades</li>
+      <li>Priority reservations</li>
+    </ul>
+  </div>
+</div>
+
+<div class="auth-panel">
+  <div class="auth-form">
+    <h1 class="auth-heading">CREATE ACCOUNT</h1>
+    <p class="auth-sub">Join Haven and unlock exclusive member benefits</p>
+
+    <div class="form-stack">
+      <div class="form-row">
+        <div class="field">
+          <label>First Name</label>
+          <input type="text" id="reg-fname" placeholder="First" autocomplete="given-name"/>
+        </div>
+        <div class="field">
+          <label>Last Name</label>
+          <input type="text" id="reg-lname" placeholder="Last" autocomplete="family-name"/>
+        </div>
+      </div>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="reg-email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="field">
+        <label>Phone Number</label>
+        <input type="tel" id="reg-phone" placeholder="+91 XXXXX XXXXX"/>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="reg-pass" placeholder="Min. 6 characters" autocomplete="new-password" oninput="checkStrength(this.value)"/>
+        <div class="password-strength"><div class="password-strength-bar" id="strength-bar"></div></div>
+        <span class="hint" id="strength-label"></span>
+      </div>
+
+      <div id="reg-alert"></div>
+
+      <button class="btn btn-gold btn-full" id="reg-btn" onclick="handleSignup()">
+        Create Account
+      </button>
+
+      <p style="font-size:11px;color:var(--dim);text-align:center;line-height:1.5;">
+        By creating an account you agree to our Terms &amp; Privacy Policy.
+      </p>
+    </div>
+
+    <div class="auth-foot">Already have an account? <a href="login.html">Sign in</a></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="script.js"></script>
+
+<script type="module">
+  import { initializeApp }                             from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword, updateProfile }
+                                                       from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // Import the functions you need from the SDKs you need
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyCOdfhtux7F03czdd9lSg-slhME2km4vH8",
+    authDomain: "haven-booking-app.firebaseapp.com",
+    projectId: "haven-booking-app",
+    storageBucket: "haven-booking-app.firebasestorage.app",
+    messagingSenderId: "302735616377",
+    appId: "1:302735616377:web:4d7c1564f526cc538be7a8"
+  };
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  /* Password strength indicator */
+  window.checkStrength = function(val) {
+    const bar   = document.getElementById('strength-bar');
+    const label = document.getElementById('strength-label');
+    if (!val) { bar.style.width='0'; label.textContent=''; return; }
+    let score = 0;
+    if (val.length >= 6)  score++;
+    if (val.length >= 10) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const levels = [
+      { w:'20%', bg:'#e07060', txt:'Weak' },
+      { w:'40%', bg:'#e09060', txt:'Fair' },
+      { w:'60%', bg:'#c9a040', txt:'Good' },
+      { w:'80%', bg:'#7dbb85', txt:'Strong' },
+      { w:'100%',bg:'#5dbb85', txt:'Very strong' }
+    ];
+    const lvl = levels[Math.min(score, levels.length) - 1];
+    if (lvl) { bar.style.width=lvl.w; bar.style.background=lvl.bg; label.textContent=lvl.txt; label.style.color=lvl.bg; }
+  };
+
+  /* Handle signup */
+  window.handleSignup = async function() {
+    const fname   = document.getElementById('reg-fname').value.trim();
+    const lname   = document.getElementById('reg-lname').value.trim();
+    const email   = document.getElementById('reg-email').value.trim();
+    const phone   = document.getElementById('reg-phone').value.trim();
+    const pass    = document.getElementById('reg-pass').value;
+    const alertEl = document.getElementById('reg-alert');
+    const btn     = document.getElementById('reg-btn');
+    const fullName = `${fname} ${lname}`.trim();
+
+    alertEl.innerHTML = '';
+    if (!fname || !email || !pass) {
+      alertEl.innerHTML = '<div class="alert alert-error">First name, email and password are required.</div>'; return;
+    }
+    if (pass.length < 6) {
+      alertEl.innerHTML = '<div class="alert alert-error">Password must be at least 6 characters.</div>'; return;
+    }
+
+    btn.innerHTML = '<span class="spinner"></span> Creating account…';
+    btn.disabled  = true;
+
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(cred.user, { displayName: fullName });
+
+      /* Save user profile to Firestore 'users' collection */
+      await setDoc(doc(db, 'users', cred.user.uid), {
+        uid:       cred.user.uid,
+        name:      fullName,
+        firstName: fname,
+        lastName:  lname,
+        email,
+        phone:     phone || '',
+        isNewUser: true,          // Flags ₹500 OFF offer eligibility
+        totalBookings: 0,
+        createdAt: serverTimestamp()
+      });
+
+      localStorage.setItem('haven_last_email', email);
+      showToast('Account created! Welcome to Haven 🎉', 'success');
+      setTimeout(() => window.location.href = 'index.html', 1000);
+    } catch(err) {
+      alertEl.innerHTML = `<div class="alert alert-error">${firebaseErr(err.code)}</div>`;
+      btn.innerHTML = 'Create Account';
+      btn.disabled  = false;
+    }
+  };
+
+  document.addEventListener('keydown', e => { if(e.key==='Enter') window.handleSignup(); });
+</script>
+</body>
+</html>

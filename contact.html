@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>HAVEN — Contact Us</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    .contact-wrap {
+      display:grid; grid-template-columns:1fr 1fr;
+      gap:40px; padding:48px; max-width:1100px; margin:0 auto;
+    }
+
+    /* Left: info */
+    .contact-info h2 { font-size:42px; margin-bottom:10px; }
+    .contact-info .lead { font-size:16px; color:var(--muted); line-height:1.7; margin-bottom:36px; }
+
+    .info-item {
+      display:flex; gap:16px; margin-bottom:28px; align-items:flex-start;
+    }
+    .info-icon {
+      width:44px; height:44px; border-radius:10px;
+      background:var(--gold-dim); border:1px solid rgba(201,169,110,.2);
+      display:flex; align-items:center; justify-content:center;
+      font-size:20px; flex-shrink:0;
+    }
+    .info-label { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+    .info-val   { font-size:15px; color:var(--text); }
+    .info-sub   { font-size:12px; color:var(--dim); margin-top:2px; }
+
+    .hours-grid {
+      display:grid; grid-template-columns:1fr 1fr; gap:8px;
+      background:var(--dark2); border:1px solid var(--border);
+      border-radius:10px; padding:18px; margin-top:28px;
+    }
+    .hours-day { font-size:12px; color:var(--muted); }
+    .hours-time { font-size:12px; color:var(--text); text-align:right; }
+
+    /* Right: form */
+    .contact-form-wrap {
+      background:var(--dark2); border:1px solid var(--border);
+      border-radius:12px; padding:36px;
+    }
+    .contact-form-wrap h3 { font-size:24px; margin-bottom:6px; }
+    .contact-form-wrap .sub { font-size:13px; color:var(--muted); margin-bottom:28px; }
+    .form-stack { display:flex; flex-direction:column; gap:16px; }
+    .form-row   { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+    /* Map placeholder */
+    .map-placeholder {
+      margin-top:36px; height:200px; background:var(--dark2);
+      border:1px solid var(--border); border-radius:12px;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      color:var(--muted); gap:10px; cursor:pointer;
+      transition:border-color .2s;
+    }
+    .map-placeholder:hover { border-color:var(--gold); }
+    .map-placeholder .map-icon { font-size:36px; }
+    .map-placeholder p { font-size:13px; }
+    .map-placeholder a { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; }
+
+    /* Success overlay inside form */
+    .form-success {
+      display:none; text-align:center; padding:32px 0;
+    }
+    .form-success .success-icon { font-size:56px; margin-bottom:14px; }
+    .form-success h3 { font-size:24px; margin-bottom:8px; }
+    .form-success p  { font-size:14px; color:var(--muted); }
+
+    /* Subject chips */
+    .subject-chips { display:flex; gap:8px; flex-wrap:wrap; }
+    .chip {
+      padding:6px 14px; border-radius:99px; border:1px solid var(--border2);
+      background:transparent; color:var(--muted); font-size:11px;
+      font-family:'Jost',sans-serif; letter-spacing:1px; text-transform:uppercase;
+      cursor:pointer; transition:all .2s;
+    }
+    .chip:hover, .chip.selected { background:var(--gold-dim); border-color:var(--gold); color:var(--gold); }
+
+    footer {
+      background:var(--dark2); border-top:1px solid var(--border);
+      padding:24px 48px; display:flex; justify-content:space-between;
+      align-items:center; flex-wrap:wrap; gap:12px;
+    }
+    .footer-logo { font-family:'Playfair Display',serif; font-size:18px; color:var(--gold); letter-spacing:4px; }
+    .footer-copy { font-size:12px; color:var(--dim); }
+
+    @media(max-width:900px){
+      .contact-wrap { grid-template-columns:1fr; padding:24px 16px; }
+      .form-row { grid-template-columns:1fr; }
+      footer { padding:20px 16px; flex-direction:column; text-align:center; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="navbar-logo">Haven</a>
+  <div class="navbar-links">
+    <a href="index.html"   class="navbar-link">Home</a>
+    <a href="rooms.html"   class="navbar-link">Rooms</a>
+    <a href="booking.html" class="navbar-link">My Bookings</a>
+    <a href="contact.html" class="navbar-link active">Contact</a>
+    <button class="navbar-link" id="nav-logout" onclick="doLogout()" style="display:none;">Log Out</button>
+  </div>
+  <div class="navbar-right">
+    <div class="navbar-user" id="navbar-user" style="display:none;"></div>
+    <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="index.html"   class="navbar-link">Home</a>
+  <a href="rooms.html"   class="navbar-link">Rooms</a>
+  <a href="booking.html" class="navbar-link">My Bookings</a>
+  <a href="contact.html" class="navbar-link active">Contact</a>
+  <button class="navbar-link" onclick="doLogout()" id="mob-logout" style="display:none;">Log Out</button>
+</div>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h2>Contact Us</h2>
+    <p>We'd love to hear from you — our team responds within 30 minutes</p>
+  </div>
+</div>
+
+<div class="contact-wrap">
+
+  <!-- ── Left: Contact Info ── -->
+  <div class="contact-info">
+    <h2>Get in <span style="color:var(--gold)">Touch</span></h2>
+    <p class="lead">
+      Whether you have a special request, need help with a booking, or want to plan a private event —
+      our concierge team is always ready to assist.
+    </p>
+
+    <div class="info-item">
+      <div class="info-icon">📞</div>
+      <div>
+        <div class="info-label">Phone</div>
+        <div class="info-val">+91 98765 43210</div>
+        <div class="info-sub">Available 24 / 7</div>
+      </div>
+    </div>
+    <div class="info-item">
+      <div class="info-icon">✉️</div>
+      <div>
+        <div class="info-label">Email</div>
+        <div class="info-val">concierge@haven.hotel</div>
+        <div class="info-sub">Reply within 30 minutes</div>
+      </div>
+    </div>
+    <div class="info-item">
+      <div class="info-icon">📍</div>
+      <div>
+        <div class="info-label">Address</div>
+        <div class="info-val">12 Palace Road, Vasanth Nagar</div>
+        <div class="info-sub">Bangalore, Karnataka 560052</div>
+      </div>
+    </div>
+    <div class="info-item">
+      <div class="info-icon">🛎️</div>
+      <div>
+        <div class="info-label">WhatsApp</div>
+        <div class="info-val">+91 98765 43210</div>
+        <div class="info-sub">Chat with us instantly</div>
+      </div>
+    </div>
+
+    <div class="hours-grid">
+      <span class="hours-day">Front Desk</span>    <span class="hours-time">24 Hours</span>
+      <span class="hours-day">Concierge</span>     <span class="hours-time">06:00 – 23:00</span>
+      <span class="hours-day">Restaurant</span>    <span class="hours-time">07:00 – 22:30</span>
+      <span class="hours-day">Spa & Wellness</span><span class="hours-time">08:00 – 21:00</span>
+      <span class="hours-day">Room Service</span>  <span class="hours-time">24 Hours</span>
+      <span class="hours-day">Check-In</span>      <span class="hours-time">From 14:00</span>
+    </div>
+
+    <!-- Map link -->
+    <div class="map-placeholder" onclick="window.open('https://www.google.com/maps/search/Vasanth+Nagar+Bangalore','_blank')">
+      <div class="map-icon">🗺️</div>
+      <p>12 Palace Road, Vasanth Nagar, Bangalore</p>
+      <a>Open in Google Maps →</a>
+    </div>
+  </div>
+
+  <!-- ── Right: Contact Form ── -->
+  <div class="contact-form-wrap">
+    <!-- Form view -->
+    <div id="form-view">
+      <h3>Send a Message</h3>
+      <p class="sub">Fill out the form and we'll get back to you shortly</p>
+
+      <div class="form-stack">
+        <div class="form-row">
+          <div class="field">
+            <label>First Name</label>
+            <input type="text" id="c-fname" placeholder="First name"/>
+          </div>
+          <div class="field">
+            <label>Last Name</label>
+            <input type="text" id="c-lname" placeholder="Last name"/>
+          </div>
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="c-email" placeholder="you@example.com"/>
+        </div>
+        <div class="field">
+          <label>Phone (optional)</label>
+          <input type="tel" id="c-phone" placeholder="+91 XXXXX XXXXX"/>
+        </div>
+
+        <!-- Subject chips -->
+        <div class="field">
+          <label>Subject</label>
+          <div class="subject-chips" id="chips">
+            <button class="chip selected" onclick="selectChip(this,'Booking Inquiry')">Booking</button>
+            <button class="chip" onclick="selectChip(this,'Special Request')">Special Request</button>
+            <button class="chip" onclick="selectChip(this,'Complaint')">Complaint</button>
+            <button class="chip" onclick="selectChip(this,'Event Planning')">Events</button>
+            <button class="chip" onclick="selectChip(this,'Other')">Other</button>
+          </div>
+          <input type="hidden" id="c-subject" value="Booking Inquiry"/>
+        </div>
+
+        <div class="field">
+          <label>Booking Reference (if applicable)</label>
+          <input type="text" id="c-ref" placeholder="e.g. A1B2C3D4" style="text-transform:uppercase;"/>
+        </div>
+
+        <div class="field">
+          <label>Message</label>
+          <textarea id="c-message" placeholder="Tell us how we can help you…" style="min-height:120px;"></textarea>
+        </div>
+
+        <div id="c-alert"></div>
+
+        <button class="btn btn-gold btn-full" id="c-btn" onclick="sendMessage()">
+          Send Message
+        </button>
+        <p style="font-size:11px;color:var(--dim);text-align:center;">
+          We typically respond within 30 minutes during operating hours.
+        </p>
+      </div>
+    </div>
+
+    <!-- Success view (shown after submit) -->
+    <div class="form-success" id="form-success">
+      <div class="success-icon">✅</div>
+      <h3>Message Sent!</h3>
+      <p style="margin-bottom:24px;">
+        Thank you for reaching out. Our concierge team will reply to
+        <strong id="reply-email"></strong> within 30 minutes.
+      </p>
+      <a href="index.html" class="btn btn-gold" style="margin-right:8px;">Back to Home</a>
+      <button class="btn btn-ghost" onclick="resetForm()">Send Another</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="footer-logo">HAVEN</div>
+  <div class="footer-copy">© 2026 All Rights Reserved</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+<script src="script.js"></script>
+
+<script type="module">
+  import { initializeApp }                    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, addDoc, serverTimestamp }
+                                              from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+ const firebaseConfig = {
+    apiKey: "AIzaSyCOdfhtux7F03czdd9lSg-slhME2km4vH8",
+    authDomain: "haven-booking-app.firebaseapp.com",
+    projectId: "haven-booking-app",
+    storageBucket: "haven-booking-app.firebasestorage.app",
+    messagingSenderId: "302735616377",
+    appId: "1:302735616377:web:4d7c1564f526cc538be7a8"
+  };
+
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  /* Pre-fill form if user is signed in */
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      document.getElementById('nav-logout').style.display = 'inline';
+      document.getElementById('mob-logout').style.display = 'inline';
+      document.getElementById('navbar-user').style.display = 'flex';
+      document.getElementById('navbar-user').textContent = `👤 ${(user.displayName||user.email).split(' ')[0]}`;
+      if (user.email) document.getElementById('c-email').value = user.email;
+      if (user.displayName) {
+        const parts = user.displayName.split(' ');
+        document.getElementById('c-fname').value = parts[0]||'';
+        document.getElementById('c-lname').value = parts.slice(1).join(' ')||'';
+      }
+    }
+  });
+
+  /* Subject chip selection */
+  window.selectChip = function(el, subject) {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('c-subject').value = subject;
+  };
+
+  /* Send message — saves to Firestore 'messages' collection */
+  window.sendMessage = async function() {
+    const fname   = document.getElementById('c-fname').value.trim();
+    const lname   = document.getElementById('c-lname').value.trim();
+    const email   = document.getElementById('c-email').value.trim();
+    const phone   = document.getElementById('c-phone').value.trim();
+    const subject = document.getElementById('c-subject').value;
+    const ref     = document.getElementById('c-ref').value.trim().toUpperCase();
+    const message = document.getElementById('c-message').value.trim();
+    const alertEl = document.getElementById('c-alert');
+    const btn     = document.getElementById('c-btn');
+
+    alertEl.innerHTML = '';
+    if (!fname || !email || !message) {
+      alertEl.innerHTML = '<div class="alert alert-error">Please fill in your name, email and message.</div>';
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alertEl.innerHTML = '<div class="alert alert-error">Please enter a valid email address.</div>';
+      return;
+    }
+
+    btn.innerHTML = '<span class="spinner"></span> Sending…';
+    btn.disabled  = true;
+
+    try {
+      /* Save to Firestore 'messages' collection */
+      await addDoc(collection(db, 'messages'), {
+        name:     `${fname} ${lname}`.trim(),
+        email,
+        phone:    phone || '',
+        subject,
+        bookingRef: ref || '',
+        message,
+        status:   'unread',
+        createdAt: serverTimestamp()
+      });
+
+      /* Show success state */
+      document.getElementById('form-view').style.display    = 'none';
+      document.getElementById('form-success').style.display = 'block';
+      document.getElementById('reply-email').textContent    = email;
+      showToast('Message sent!', 'success');
+    } catch(err) {
+      alertEl.innerHTML = `<div class="alert alert-error">Failed to send: ${err.message}</div>`;
+      btn.innerHTML = 'Send Message';
+      btn.disabled  = false;
+    }
+  };
+
+  /* Reset form */
+  window.resetForm = function() {
+    document.getElementById('form-view').style.display    = 'block';
+    document.getElementById('form-success').style.display = 'none';
+    document.getElementById('c-message').value = '';
+    document.getElementById('c-ref').value     = '';
+    document.getElementById('c-alert').innerHTML = '';
+    document.getElementById('c-btn').innerHTML = 'Send Message';
+    document.getElementById('c-btn').disabled  = false;
+  };
+
+  window.doLogout = async () => { await signOut(auth); window.location.href='login.html'; };
+  initHamburger();
+</script>
+</body>
+</html>
